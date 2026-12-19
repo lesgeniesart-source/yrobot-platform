@@ -627,26 +627,29 @@ export default function Home() {
         </div>
       </section>
 
-      {/* FORMATIONS EN DERNIER */}
-      <section className="bg-[#101812] px-6 py-20 text-white md:px-16">
-        <div className="mx-auto flex max-w-7xl flex-col justify-between gap-8 md:flex-row md:items-center">
-          <div>
-            <p className="text-sm font-bold uppercase tracking-[0.2em] text-green-600">
-              Yrobot Academy
+      <section className="bg-[#0D1711] px-6 py-24 text-white md:px-12">
+        <div className="mx-auto flex max-w-[1480px] flex-col items-start justify-between gap-10 md:flex-row md:items-center">
+          <div className="max-w-3xl">
+            <p className="mb-5 text-sm font-bold uppercase tracking-[0.25em] text-green-500">
+              YROBOT SERVICES
             </p>
-            <h2 className="mt-3 text-3xl font-bold md:text-4xl">
-              Approfondir avec des formations.
+
+            <h2 className="mb-6 text-4xl font-extrabold leading-tight md:text-5xl">
+              Vous avez un projet d’ingénierie ?
             </h2>
-            <p className="mt-4 max-w-2xl leading-7 text-gray-300">
-              Des parcours structurés pour aller plus loin dans la maîtrise
-              des outils et des méthodes de l’ingénieur.
+
+            <p className="max-w-3xl text-lg leading-8 text-gray-300">
+              Besoin d’une conception 2D/3D, d’une simulation MATLAB/Simulink
+              ou d’un site web ? Yrobot vous accompagne dans la conception
+              et la réalisation de vos projets techniques et numériques.
             </p>
           </div>
+
           <Link
-            href="/formations"
-            className="inline-flex w-fit shrink-0 bg-green-700 px-7 py-4 font-semibold text-white transition hover:bg-green-800"
+            href="/services"
+            className="shrink-0 bg-green-600 px-9 py-5 font-bold text-white transition-colors hover:bg-green-500"
           >
-            Voir les formations
+            Voir nos services
           </Link>
         </div>
       </section>

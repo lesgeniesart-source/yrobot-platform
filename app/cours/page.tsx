@@ -1,143 +1,114 @@
+
 "use client";
 
 import Link from "next/link";
 import { useState } from "react";
-const youtubeSearch = "https://www.youtube.com/results?search_query=";
-
-const automaticCourses = [
-  {
-    number: "01",
-    title: "Initiation à l'automatique",
-    description:
-      "Découvrir les systèmes automatisés, les boucles ouvertes et fermées, la modélisation et les principes fondamentaux de la commande.",
-    topics: "Systèmes automatisés · Boucles · Modélisation",
-    query: "Yrobot initiation automatique",
-  },
-  {
-    number: "02",
-    title: "Représentation d'état et linéarisation",
-    description:
-      "Apprendre à établir une représentation d'état, linéariser un système non linéaire et exploiter les modèles obtenus.",
-    topics: "Matrices A B C D · Linéarisation · MATLAB",
-    query: "Yrobot représentation état linéarisation",
-  },
-  {
-    number: "03",
-    title: "Modélisation par Bond Graph",
-    description:
-      "Comprendre la modélisation énergétique des systèmes physiques et construire des modèles Bond Graph avec Simulink.",
-    topics: "Bond Graph · Modélisation · Simulink",
-    query: "Yrobot modélisation Bond Graph",
-  },
-  {
-    number: "04",
-    title: "Systèmes non linéaires et Takagi-Sugeno",
-    description:
-      "Étudier la modélisation des systèmes non linéaires et leur représentation à partir de modèles locaux Takagi-Sugeno.",
-    topics: "Non-linéarité · Takagi-Sugeno · Modèles TS",
-    query: "Yrobot système non linéaire Takagi Sugeno",
-  },
-  {
-    number: "05",
-    title: "MATLAB et Simulink",
-    description:
-      "Modéliser des systèmes dynamiques, exploiter les outils MATLAB et construire des simulations sous Simulink.",
-    topics: "MATLAB · Simulink · Simulation",
-    query: "Yrobot MATLAB Simulink modélisation système dynamique",
-  },
-  {
-    number: "06",
-    title: "Processus aléatoires",
-    description:
-      "Découvrir les processus aléatoires, leurs propriétés statistiques et les notions fondamentales associées.",
-    topics: "Variables aléatoires · Moments · Autocorrélation",
-    query: "Yrobot processus aléatoires",
-  },
-  {
-    number: "07",
-    title: "Machines électriques et électrotechnique",
-    description:
-      "Comprendre les moteurs électriques, les circuits de commande et les composants utilisés dans les installations industrielles.",
-    topics: "Moteurs · Contacteurs · Schémas électriques",
-    query: "Yrobot moteurs électriques contacteurs schémas électriques",
-  },
-];
-
-const autocadCourses = [
-  {
-    number: "01",
-    title: "Formation complète AutoCAD",
-    description:
-      "Une formation progressive pour prendre en main AutoCAD et découvrir les commandes essentielles du dessin technique.",
-    topics: "Interface · Commandes · Exercices",
-    query: "Yrobot formation complète AutoCAD",
-  },
-  {
-    number: "02",
-    title: "Dessin technique 2D",
-    description:
-      "Réaliser des dessins techniques, exploiter les outils de dessin et de modification et construire des plans précis.",
-    topics: "Dessin 2D · Cotation · Exercices",
-    query: "Yrobot exercices AutoCAD dessin technique 2D",
-  },
-  {
-    number: "03",
-    title: "Mise en page et cartouche",
-    description:
-      "Préparer des documents techniques, organiser les présentations et réaliser une mise en page avec cartouche.",
-    topics: "Présentation · Cartouche · Impression",
-    query: "Yrobot mise en page cartouche AutoCAD",
-  },
-  {
-    number: "04",
-    title: "Modélisation 3D",
-    description:
-      "Créer des pièces et des objets tridimensionnels à partir des outils de modélisation d'AutoCAD.",
-    topics: "Solides 3D · Modélisation · Assemblages",
-    query: "Yrobot modélisation 3D AutoCAD",
-  },
-  {
-    number: "05",
-    title: "Exercices pratiques AutoCAD",
-    description:
-      "S'entraîner avec des exercices progressifs de dessin technique et de modélisation à partir de pièces mécaniques.",
-    topics: "Exercices · Pièces mécaniques · Applications",
-    query: "Yrobot meilleurs exercices AutoCAD débutant",
-  },
-  {
-    number: "06",
-    title: "Projets de conception 3D",
-    description:
-      "Découvrir des réalisations concrètes en conception 3D, notamment la modélisation d'un Boeing 747 et d'un conteneur.",
-    topics: "Boeing 747 · Conteneur · Conception 3D",
-    query: "Yrobot Boeing 747 AutoCAD conteneur 3D",
-  },
-  {
-    number: "07",
-    title: "AutoLISP et automatisation",
-    description:
-      "Découvrir AutoLISP et les possibilités d'automatisation de certaines opérations dans AutoCAD.",
-    topics: "AutoLISP · Scripts · Automatisation",
-    query: "Yrobot AutoLISP AutoCAD",
-  },
-];
 
 type Course = {
   number: string;
   title: string;
   description: string;
   topics: string;
-  query: string;
+  url: string;
 };
 
-function CourseCard({
-  course,
-}: {
-  course: Course;
-}) {
+const automaticCourses: Course[] = [
+  {
+    number: "01",
+    title: "Commande par retour d'état",
+    description:
+      "Étudier la représentation d'état d'un système mécanique à deux masses et trois ressorts, puis déterminer un gain de commande par retour d'état.",
+    topics: "Représentation d'état · Calcul du gain · MATLAB/Simulink",
+    url: "https://youtu.be/APOxSveu02g",
+  },
+  {
+    number: "02",
+    title: "Linéarisation et représentation d'état",
+    description:
+      "Construire la représentation d'état linéarisée d'un système multitechnologique associant notamment un moteur et une vanne papillon.",
+    topics: "Point d'équilibre · Matrices A, B, C et D",
+    url: "https://youtu.be/C--0w4SNcqU",
+  },
+  {
+    number: "03",
+    title: "Modélisation par Bond Graph",
+    description:
+      "Découvrir la modélisation énergétique des systèmes physiques, les éléments R, C et I, les sources et les jonctions à travers des exemples électriques et mécaniques.",
+    topics: "Bond Graph · Éléments R, C, I · Jonctions",
+    url: "https://youtu.be/qpat5B0yQfI",
+  },
+  {
+    number: "04",
+    title: "Systèmes non linéaires – Takagi-Sugeno",
+    description:
+      "Découvrir l'approximation des systèmes non linéaires par des modèles de Takagi-Sugeno et aborder leur analyse de stabilité.",
+    topics: "Systèmes non linéaires · Modèles TS · Stabilité",
+    url: "https://youtu.be/u0klZW97ECs",
+  },
+  {
+    number: "05",
+    title: "Modélisation et simulation avec MATLAB/Simulink",
+    description:
+      "Mettre en œuvre les équations d'un système dynamique dans MATLAB/Simulink et construire un modèle de simulation à partir de ses équations.",
+    topics: "Équations dynamiques · Intégrateurs · Simulation",
+    url: "https://youtu.be/NxWKfC4ASGg",
+  },
+  {
+    number: "06",
+    title: "Introduction aux processus aléatoires",
+    description:
+      "Aborder les variables aléatoires et les processus aléatoires, leurs caractéristiques statistiques et les notions d'espérance.",
+    topics: "Variables aléatoires · Espérance · Statistiques",
+    url: "https://youtu.be/EYvH4-u2asA",
+  },
+  {
+    number: "07",
+    title: "Bobinage d'un moteur électrique",
+    description:
+      "Découvrir le rebobinage d'un moteur de ventilateur, l'organisation des enroulements et le principe des différentes vitesses.",
+    topics: "Moteur électrique · Enroulements · Trois vitesses",
+    url: "https://youtu.be/9YPSdr0hNS0",
+  },
+];
+
+const autocadCourses: Course[] = [
+  {
+    number: "01",
+    title: "Formation complète AutoCAD A à Z",
+    description:
+      "Retrouver une formation organisée en playlist pour découvrir et approfondir l'utilisation d'AutoCAD.",
+    topics: "AutoCAD · Formation progressive · Tutoriels",
+    url: "https://youtube.com/playlist?list=PL1RLrRdDPhUKoReysTWAusng3CgROWBLg",
+  },
+  {
+    number: "02",
+    title: "Mise en page et cartouche AutoCAD",
+    description:
+      "Préparer une présentation technique, organiser une mise en page, réaliser un cartouche et découvrir une commande personnalisée en AutoLISP.",
+    topics: "Présentation · Cartouche · Impression PDF · AutoLISP",
+    url: "https://youtu.be/j3fsM_SlAGI",
+  },
+  {
+    number: "03",
+    title: "Modélisation 3D d'un conteneur",
+    description:
+      "Réaliser la modélisation tridimensionnelle d'un conteneur en construisant ses différentes formes et ses détails.",
+    topics: "AutoCAD 3D · Solides · Conception",
+    url: "https://youtu.be/Ri5NC-XrvxM",
+  },
+  {
+    number: "04",
+    title: "Modélisation 3D d'une pièce mécanique",
+    description:
+      "Passer d'un dessin technique coté à une pièce mécanique en trois dimensions à l'aide des outils de modélisation.",
+    topics: "Dessin technique · Cotation · Modélisation 3D",
+    url: "https://youtu.be/gfPGPK26bqQ",
+  },
+];
+
+function CourseCard({ course }: { course: Course }) {
   return (
     <article className="flex h-full flex-col border border-gray-200 bg-white p-7 transition duration-300 hover:-translate-y-1 hover:border-green-600 hover:shadow-lg">
-
       <span className="text-sm font-bold tracking-widest text-green-700">
         {course.number} / YROBOT ACADEMY
       </span>
@@ -155,32 +126,28 @@ function CourseCard({
       </p>
 
       <a
-        href={`${youtubeSearch}${encodeURIComponent(
-          `${course.query} EliakimYAROU`
-        )}`}
+        href={course.url}
         target="_blank"
         rel="noopener noreferrer"
         className="mt-7 inline-flex w-fit items-center gap-2 font-semibold text-green-700 transition hover:text-green-900"
       >
-        Voir les tutoriels
+        Voir le tutoriel
         <span aria-hidden="true">→</span>
       </a>
-
     </article>
   );
 }
 
 export default function CoursPage() {
-    const [activeTab, setActiveTab] = useState<"automatique" | "autocad">(
+  const [activeTab, setActiveTab] = useState<"automatique" | "autocad">(
     "automatique"
   );
+
   return (
     <main className="min-h-screen bg-white text-[#101812]">
-
       {/* HERO */}
       <section className="bg-[#101812] px-6 py-24 text-white md:px-16">
         <div className="mx-auto max-w-7xl">
-
           <p className="font-bold tracking-[0.25em] text-green-500">
             YROBOT ACADEMY
           </p>
@@ -199,30 +166,28 @@ export default function CoursPage() {
             mécatronique et conception assistée par ordinateur.
           </p>
 
-        <div className="mt-9 flex flex-wrap gap-4">
-          <a
-            href="https://www.youtube.com/@EliakimYAROU/videos"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="bg-green-600 px-6 py-3 font-semibold text-white transition hover:bg-green-500"
-          >
-            Voir les vidéos →
-          </a>
+          <div className="mt-9 flex flex-wrap gap-4">
+            <a
+              href="https://www.youtube.com/@EliakimYAROU/videos"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="bg-green-600 px-6 py-3 font-semibold text-white transition hover:bg-green-500"
+            >
+              Voir les vidéos →
+            </a>
 
-          <Link
-            href="/services"
-            className="border border-white/30 px-6 py-3 font-semibold text-white transition hover:border-green-500 hover:text-green-400"
-          >
-            Voir nos services →
-          </Link>
-        </div>
-
+            <Link
+              href="/services"
+              className="border border-white/30 px-6 py-3 font-semibold text-white transition hover:border-green-500 hover:text-green-400"
+            >
+              Voir nos services →
+            </Link>
+          </div>
         </div>
       </section>
 
       {/* INTRODUCTION */}
       <section className="mx-auto max-w-7xl px-6 pb-8 pt-20 md:px-16">
-
         <p className="text-sm font-bold tracking-[0.2em] text-green-700">
           APPRENDRE AVEC YROBOT
         </p>
@@ -236,16 +201,11 @@ export default function CoursPage() {
           domaine, à partir des tutoriels et des réalisations
           disponibles sur la chaîne Yrobot.
         </p>
-
       </section>
 
-      
       {/* ONGLETS DES DOMAINES */}
       <section className="mx-auto max-w-7xl px-6 py-16 md:px-16">
-
-        {/* BOUTONS DES ONGLETS */}
         <div className="grid grid-cols-2 border-b border-gray-200">
-
           <button
             onClick={() => setActiveTab("automatique")}
             className={`border-b-4 px-3 py-5 text-center text-sm font-bold transition md:text-lg ${
@@ -267,13 +227,11 @@ export default function CoursPage() {
           >
             2D/3D AutoCAD
           </button>
-
         </div>
 
         {/* CONTENU AUTOMATIQUE */}
         {activeTab === "automatique" && (
           <div className="pt-12">
-
             <p className="text-sm font-bold tracking-widest text-green-700">
               DOMAINE 01
             </p>
@@ -292,14 +250,12 @@ export default function CoursPage() {
                 <CourseCard key={course.number} course={course} />
               ))}
             </div>
-
           </div>
         )}
 
         {/* CONTENU AUTOCAD */}
         {activeTab === "autocad" && (
           <div className="pt-12">
-
             <p className="text-sm font-bold tracking-widest text-green-700">
               DOMAINE 02
             </p>
@@ -318,18 +274,13 @@ export default function CoursPage() {
                 <CourseCard key={course.number} course={course} />
               ))}
             </div>
-
           </div>
         )}
-
       </section>
-
 
       {/* CHAÎNE YOUTUBE */}
       <section className="bg-[#101812] px-6 py-16 text-white md:px-16">
-
         <div className="mx-auto flex max-w-7xl flex-col justify-between gap-8 md:flex-row md:items-center">
-
           <div>
             <p className="text-sm font-bold tracking-[0.2em] text-green-500">
               YROBOT SUR YOUTUBE
@@ -353,11 +304,8 @@ export default function CoursPage() {
           >
             Visiter Yrobot →
           </a>
-
         </div>
-
       </section>
-
     </main>
   );
 }
