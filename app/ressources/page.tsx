@@ -1,175 +1,136 @@
 
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { supabase } from "@/lib/supabase";
 
-type Resource = {
-  number: string;
+type DigitalItem = {
+  id: string;
+  slug: string;
   title: string;
-  description: string;
-  formats: string[];
-  fileName?: string;
-  fileDescription?: string;
-  download?: string;
+  description: string | null;
+  item_type: "resource" | "product";
+  category: string | null;
+  price: number | null;
+  currency: string;
+  video_url: string | null;
 };
 
-const engineeringResources: Resource[] = [
-  {
-    number: "01",
-    title: "Scripts MATLAB",
-    description:
-      "Scripts, fonctions et programmes pour les calculs numériques, la modélisation et l'analyse des systèmes.",
-    formats: [".M", ".MAT", ".MLX"],
-    fileName: "TP_1.m",
-    fileDescription: "Script MATLAB — fichier source.",
-    download: "/ressources/Matlab/TP_1.m",
-  },
-  {
-    number: "02",
-    title: "Modèles Simulink",
-    description:
-      "Modèles de simulation de systèmes dynamiques, schémas-blocs et systèmes de commande.",
-    formats: [".SLX", ".MDL"],
-  },
-  {
-    number: "03",
-    title: "Modélisation et commande",
-    description:
-      "Fichiers associés à la modélisation, à l'analyse et à la commande des systèmes automatiques.",
-    formats: [".M", ".SLX", ".MAT"],
-  },
-  {
-    number: "04",
-    title: "Données techniques",
-    description:
-      "Jeux de données, paramètres physiques et résultats numériques destinés aux simulations.",
-    formats: [".CSV", ".TXT", ".MAT"],
-  },
-  {
-    number: "05",
-    title: "Électrotechnique",
-    description:
-      "Documents et fichiers techniques autour des moteurs électriques, circuits et systèmes électrotechniques.",
-    formats: [".PDF", ".M", ".SLX"],
-  },
-  {
-    number: "06",
-    title: "Robotique et mécatronique",
-    description:
-      "Modèles et fichiers associés aux mécanismes, systèmes robotisés et applications mécatroniques.",
-    formats: [".SLX", ".STEP", ".STL"],
-  },
-];
+type Domain = "engineering" | "autocad";
 
-const cadResources: Resource[] = [
-  {
-    number: "01",
-    title: "Pièces mécaniques 3D",
-    description:
-      "Modèles tridimensionnels de composants mécaniques réalisés dans le cadre d'exercices et de projets de conception.",
-    formats: [".DWG", ".STEP", ".STL"],
-  },
-  {
-    number: "02",
-    title: "Assemblages mécaniques",
-    description:
-      "Ensembles de pièces et modèles destinés à l'étude et à la représentation de systèmes mécaniques.",
-    formats: [".STEP", ".IGES", ".DWG"],
-  },
-  {
-    number: "03",
-    title: "Modèles aéronautiques",
-    description:
-      "Modèles 3D d'avions et de composants aéronautiques issus des travaux de conception.",
-    formats: [".DWG", ".STEP", ".SAT", ".IGES"],
-  },
-  {
-    number: "04",
-    title: "Dessins techniques",
-    description:
-      "Plans de définition, vues orthogonales, cotations et documents de dessin industriel.",
-    formats: [".DWG", ".DXF", ".PDF"],
-  },
-  {
-    number: "05",
-    title: "Mise en page et cartouches",
-    description:
-      "Documents de présentation technique et exemples de mise en page de plans.",
-    formats: [".DWG", ".PDF"],
-  },
-  {
-    number: "06",
-    title: "Projets de conception 3D",
-    description:
-      "Fichiers associés aux réalisations AutoCAD : Boeing 747, Boeing 777 et autres projets de modélisation.",
-    formats: [".DWG", ".STEP", ".SAT"],
-  },
-];
+function getDomain(category: string | null): Domain {
+  const value = (category ?? "").toLowerCase();
 
-function ResourceCard({ resource }: { resource: Resource }) {
+  if (
+    value.includes("autocad") ||
+    value.includes("cao") ||
+    value.includes("dessin technique")
+  ) {
+    return "autocad";
+  }
+
+  return "engineering";
+}
+
+function ResourceCard({ item }: { item: DigitalItem }) {
+  const isPaid = item.item_type === "product";
+
   return (
     <article className="flex h-full flex-col border border-gray-200 bg-white p-7 transition duration-300 hover:-translate-y-1 hover:border-green-600 hover:shadow-lg">
-      <p className="text-sm font-bold tracking-widest text-green-700">
-        {resource.number} / RESSOURCE
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <span className="text-sm font-bold tracking-widest text-green-700">
+          {item.category || "RESSOURCE NUMÉRIQUE"}
+        </span>
 
-      <h3 className="mt-5 text-2xl font-bold text-[#101812]">
-        {resource.title}
+        <span
+          className={`px-3 py-1 text-xs font-bold ${
+            isPaid
+              ? "bg-amber-100 text-amber-800"
+              : "bg-green-100 text-green-800"
+          }`}
+        >
+          {isPaid ? "PAYANT" : "GRATUIT"}
+        </span>
+      </div>
+
+      <h3 className="mt-5 break-words text-2xl font-bold text-[#101812]">
+        {item.title}
       </h3>
 
       <p className="mt-4 flex-1 leading-7 text-gray-600">
-        {resource.description}
+        {item.description || "Contenu numérique disponible sur Yrobot."}
       </p>
 
-      <div className="mt-6 flex flex-wrap gap-2">
-        {resource.formats.map((format) => (
-          <span
-            key={format}
-            className="border border-gray-200 bg-gray-50 px-3 py-1 text-xs font-bold text-gray-600"
-          >
-            {format}
-          </span>
-        ))}
-      </div>
-
       <div className="mt-7 border-t border-gray-100 pt-5">
-        {resource.download ? (
-          <>
-            <p className="font-bold text-[#101812]">
-              {resource.fileName}
-            </p>
-
-            <p className="mt-2 text-sm text-gray-500">
-              {resource.fileDescription}
-            </p>
-
-            <a
-              href={resource.download}
-              download
-              className="mt-5 inline-flex items-center gap-2 font-semibold text-green-700 transition hover:text-green-900"
-            >
-              Télécharger <span aria-hidden="true">↓</span>
-            </a>
-          </>
-        ) : (
-          <p className="text-sm font-semibold text-gray-400">
-            Fichiers disponibles prochainement
+        {isPaid ? (
+          <p className="text-xl font-bold text-[#101812]">
+            {item.price !== null
+              ? `${Number(item.price).toFixed(2)} ${item.currency}`
+              : "Prix sur demande"}
           </p>
+        ) : (
+          <p className="text-lg font-bold text-green-700">Accès gratuit</p>
         )}
+
+        <div className="mt-5 flex flex-wrap gap-3">
+          <Link
+            href={`/ressources/${item.slug}`}
+            className="inline-flex bg-green-700 px-5 py-3 font-semibold text-white transition hover:bg-green-800"
+          >
+            Voir le contenu
+          </Link>
+
+          {item.video_url && (
+            <a
+              href={item.video_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex border border-gray-300 px-5 py-3 font-semibold transition hover:border-green-700 hover:text-green-700"
+            >
+              Voir la vidéo
+            </a>
+          )}
+        </div>
       </div>
     </article>
   );
 }
 
 export default function RessourcesPage() {
-  const [activeTab, setActiveTab] = useState<
-    "engineering" | "autocad"
-  >("engineering");
+  const [activeTab, setActiveTab] = useState<Domain>("engineering");
+  const [items, setItems] = useState<DigitalItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    async function loadItems() {
+      const { data, error } = await supabase
+        .from("digital_items")
+        .select(
+          "id, slug, title, description, item_type, category, price, currency, video_url"
+        )
+        .eq("status", "published")
+        .order("created_at", { ascending: false });
+
+      if (error) {
+        setError(error.message);
+      } else {
+        setItems((data ?? []) as DigitalItem[]);
+      }
+
+      setLoading(false);
+    }
+
+    loadItems();
+  }, []);
+
+  const filteredItems = items.filter(
+    (item) => getDomain(item.category) === activeTab
+  );
 
   return (
     <main className="min-h-screen bg-white text-[#101812]">
-
-      {/* BANDEAU DE PRÉSENTATION */}
       <section className="bg-[#101812] px-6 py-24 text-white md:px-16">
         <div className="mx-auto max-w-7xl">
           <p className="font-bold tracking-[0.25em] text-green-500">
@@ -185,31 +146,28 @@ export default function RessourcesPage() {
           </h1>
 
           <p className="mt-7 max-w-2xl text-lg leading-8 text-gray-300">
-            Retrouvez des fichiers techniques exploitables pour
-            vos travaux de conception, de modélisation et de
-            simulation numérique.
+            Retrouvez des ressources techniques et des produits
+            numériques pour vos travaux de conception, de
+            modélisation et de simulation.
           </p>
         </div>
       </section>
 
-      {/* BIBLIOTHÈQUE DE RESSOURCES */}
       <section className="mx-auto max-w-7xl px-6 py-20 md:px-16">
-
         <div className="mb-10">
           <p className="text-sm font-bold tracking-[0.2em] text-green-700">
             BIBLIOTHÈQUE
           </p>
 
           <h2 className="mt-3 text-3xl font-bold md:text-4xl">
-            Catégories de ressources
+            Ressources et produits numériques
           </h2>
 
           <p className="mt-4 text-gray-600">
-            Sélectionnez un domaine pour accéder aux fichiers correspondants.
+            Retrouvez ici tous les contenus publiés sur Yrobot.
           </p>
         </div>
 
-        {/* ONGLETS */}
         <div className="grid grid-cols-2 border-b border-gray-200">
           <button
             onClick={() => setActiveTab("engineering")}
@@ -234,61 +192,47 @@ export default function RessourcesPage() {
           </button>
         </div>
 
-        {/* ONGLET AUTOMATIQUE */}
-        {activeTab === "engineering" && (
-          <div className="pt-12">
-            <p className="text-sm font-bold tracking-widest text-green-700">
-              DOMAINE 01
+        <div className="pt-12">
+          <p className="text-sm font-bold tracking-widest text-green-700">
+            {activeTab === "engineering" ? "DOMAINE 01" : "DOMAINE 02"}
+          </p>
+
+          <h3 className="mt-3 text-3xl font-bold">
+            {activeTab === "engineering"
+              ? "Automatique et mécatronique"
+              : "CAO 2D/3D – AutoCAD"}
+          </h3>
+
+          <p className="mt-4 max-w-3xl leading-7 text-gray-600">
+            {activeTab === "engineering"
+              ? "Scripts de calcul, modèles de simulation, données techniques et fichiers associés aux systèmes automatiques et mécatroniques."
+              : "Pièces mécaniques, assemblages, modèles aéronautiques, dessins techniques et fichiers de conception."}
+          </p>
+
+          {loading ? (
+            <p className="mt-10 text-gray-500">
+              Chargement des contenus...
             </p>
-
-            <h3 className="mt-3 text-3xl font-bold">
-              Automatique et mécatronique
-            </h3>
-
-            <p className="mt-4 max-w-3xl leading-7 text-gray-600">
-              Scripts de calcul, modèles de simulation, données
-              techniques et fichiers associés aux systèmes
-              automatiques et mécatroniques.
+          ) : error ? (
+            <p className="mt-10 border border-red-200 bg-red-50 p-5 text-red-700">
+              Erreur de chargement : {error}
             </p>
-
+          ) : filteredItems.length === 0 ? (
+            <p className="mt-10 text-gray-500">
+              Aucun contenu publié dans cette catégorie pour le moment.
+            </p>
+          ) : (
             <div className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-              {engineeringResources.map((resource) => (
-                <ResourceCard key={resource.number} resource={resource} />
+              {filteredItems.map((item) => (
+                <ResourceCard key={item.id} item={item} />
               ))}
             </div>
-          </div>
-        )}
-
-        {/* ONGLET AUTOCAD */}
-        {activeTab === "autocad" && (
-          <div className="pt-12">
-            <p className="text-sm font-bold tracking-widest text-green-700">
-              DOMAINE 02
-            </p>
-
-            <h3 className="mt-3 text-3xl font-bold">
-              CAO 2D/3D – AutoCAD
-            </h3>
-
-            <p className="mt-4 max-w-3xl leading-7 text-gray-600">
-              Pièces mécaniques, assemblages, modèles aéronautiques,
-              dessins techniques et fichiers de conception.
-            </p>
-
-            <div className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-              {cadResources.map((resource) => (
-                <ResourceCard key={resource.number} resource={resource} />
-              ))}
-            </div>
-          </div>
-        )}
-
+          )}
+        </div>
       </section>
 
-      {/* CONTACT ET SERVICES */}
       <section className="border-t border-gray-200 bg-[#F7F8F6] px-6 py-20 md:px-16">
         <div className="mx-auto flex max-w-7xl flex-col justify-between gap-8 md:flex-row md:items-center">
-
           <div>
             <p className="text-sm font-bold tracking-[0.2em] text-green-700">
               BESOIN D'UN FICHIER ?
@@ -310,10 +254,8 @@ export default function RessourcesPage() {
           >
             Découvrir nos services →
           </a>
-
         </div>
       </section>
-
     </main>
   );
 }

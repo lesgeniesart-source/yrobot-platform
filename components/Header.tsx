@@ -3,6 +3,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useCallback, useEffect, useState } from "react";
+import { supabase } from "@/lib/supabase";
 
 const navigation = [
   { label: "Accueil", href: "/" },
@@ -16,6 +18,40 @@ const whatsappLink = "https://wa.me/message/LU6ZJI3VKMYUP1";
 
 export default function Header() {
   const pathname = usePathname();
+  const [isAdmin, setIsAdmin] = useState(false);
+
+  const checkAdmin = useCallback(async () => {
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    if (!user) {
+      setIsAdmin(false);
+      return;
+    }
+
+    const { data, error } = await supabase
+      .from("admin_users")
+      .select("user_id")
+      .eq("user_id", user.id)
+      .maybeSingle();
+
+    setIsAdmin(!error && !!data);
+  }, []);
+
+  useEffect(() => {
+    checkAdmin();
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange(() => {
+      checkAdmin();
+    });
+
+    return () => {
+      subscription.unsubscribe();
+    };
+  }, [checkAdmin]);
 
   return (
     <header className="relative z-50 w-full border-b border-[#34483A] bg-[#090B09] text-white">
@@ -56,7 +92,19 @@ export default function Header() {
         </nav>
 
         <div className="flex shrink-0 items-center gap-3">
-          {/* Bouton principal : Nos services */}
+          {isAdmin && (
+            <Link
+              href="/admin"
+              className={`hidden shrink-0 border border-green-500 px-5 py-3 font-semibold transition-colors duration-200 md:block ${
+                pathname.startsWith("/admin")
+                  ? "bg-green-500 text-black"
+                  : "text-green-400 hover:bg-green-500 hover:text-black"
+              }`}
+            >
+              Administration
+            </Link>
+          )}
+
           <Link
             href="/services"
             className={`shrink-0 px-5 py-3 font-semibold transition-colors duration-200 ${
@@ -68,7 +116,6 @@ export default function Header() {
             Nos services
           </Link>
 
-          {/* Bouton secondaire : Nous contacter */}
           <a
             href={whatsappLink}
             target="_blank"
@@ -80,7 +127,6 @@ export default function Header() {
         </div>
       </div>
 
-      {/* Navigation mobile */}
       <nav className="flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-[#34483A] px-6 py-4 lg:hidden">
         {navigation.map((item) => {
           const isActive = pathname === item.href;
@@ -103,6 +149,19 @@ export default function Header() {
             </Link>
           );
         })}
+
+        {isAdmin && (
+          <Link
+            href="/admin"
+            className={`py-2 text-sm font-bold transition-colors ${
+              pathname.startsWith("/admin")
+                ? "text-green-500"
+                : "text-green-400 hover:text-green-300"
+            }`}
+          >
+            Administration
+          </Link>
+        )}
 
         <Link
           href="/services"
