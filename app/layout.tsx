@@ -1,5 +1,6 @@
 
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import "./globals.css";
 
 import Header from "../components/Header";
@@ -18,8 +19,12 @@ export default function RootLayout({
   return (
     <html lang="fr">
       <body>
-        <Header />
+        <Suspense fallback={null}>
+          <Header />
+        </Suspense>
+
         {children}
+
         <Footer />
       </body>
     </html>

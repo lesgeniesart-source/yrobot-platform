@@ -12,6 +12,7 @@ type DigitalItem = {
   description: string | null;
   item_type: "resource" | "product";
   category: string | null;
+  access_level: "account" | "paid";
   price: number | null;
   currency: string;
   video_url: string | null;
@@ -34,7 +35,7 @@ function getDomain(category: string | null): Domain {
 }
 
 function ResourceCard({ item }: { item: DigitalItem }) {
-  const isPaid = item.item_type === "product";
+  const isPaid = item.access_level === "paid";
 
   return (
     <article className="flex h-full flex-col border border-gray-200 bg-white p-7 transition duration-300 hover:-translate-y-1 hover:border-green-600 hover:shadow-lg">
@@ -67,10 +68,12 @@ function ResourceCard({ item }: { item: DigitalItem }) {
           <p className="text-xl font-bold text-[#101812]">
             {item.price !== null
               ? `${Number(item.price).toFixed(2)} ${item.currency}`
-              : "Prix sur demande"}
+              : "Prix indisponible"}
           </p>
         ) : (
-          <p className="text-lg font-bold text-green-700">Accès gratuit</p>
+          <p className="text-lg font-bold text-green-700">
+            Accès gratuit
+          </p>
         )}
 
         <div className="mt-5 flex flex-wrap gap-3">
@@ -78,7 +81,7 @@ function ResourceCard({ item }: { item: DigitalItem }) {
             href={`/ressources/${item.slug}`}
             className="inline-flex bg-green-700 px-5 py-3 font-semibold text-white transition hover:bg-green-800"
           >
-            Voir le contenu
+            {isPaid ? "Voir le produit" : "Voir le contenu"}
           </Link>
 
           {item.video_url && (
@@ -105,10 +108,13 @@ export default function RessourcesPage() {
 
   useEffect(() => {
     async function loadItems() {
+      setLoading(true);
+      setError("");
+
       const { data, error } = await supabase
         .from("digital_items")
         .select(
-          "id, slug, title, description, item_type, category, price, currency, video_url"
+          "id, slug, title, description, item_type, category, access_level, price, currency, video_url"
         )
         .eq("status", "published")
         .order("created_at", { ascending: false });
@@ -170,6 +176,7 @@ export default function RessourcesPage() {
 
         <div className="grid grid-cols-2 border-b border-gray-200">
           <button
+            type="button"
             onClick={() => setActiveTab("engineering")}
             className={`border-b-4 px-3 py-5 text-center text-sm font-bold transition md:text-lg ${
               activeTab === "engineering"
@@ -181,6 +188,7 @@ export default function RessourcesPage() {
           </button>
 
           <button
+            type="button"
             onClick={() => setActiveTab("autocad")}
             className={`border-b-4 px-3 py-5 text-center text-sm font-bold transition md:text-lg ${
               activeTab === "autocad"

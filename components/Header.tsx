@@ -1,9 +1,9 @@
 
 "use client";
 
+import { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 
 const navigation = [
@@ -16,7 +16,7 @@ const navigation = [
 
 const whatsappLink = "https://wa.me/message/LU6ZJI3VKMYUP1";
 
-export default function Header() {
+function HeaderContent() {
   const pathname = usePathname();
   const [isAdmin, setIsAdmin] = useState(false);
 
@@ -56,10 +56,7 @@ export default function Header() {
   return (
     <header className="relative z-50 w-full border-b border-[#34483A] bg-[#090B09] text-white">
       <div className="mx-auto flex min-h-[112px] max-w-[1800px] items-center justify-between gap-6 px-6 md:px-10 lg:px-12">
-        <Link
-          href="/"
-          className="shrink-0 text-3xl font-extrabold tracking-tight"
-        >
+        <Link href="/" className="shrink-0 text-3xl font-extrabold tracking-tight">
           YROBOT<span className="text-green-500">.</span>
         </Link>
 
@@ -78,7 +75,6 @@ export default function Header() {
                 }`}
               >
                 {item.label}
-
                 <span
                   className={`absolute bottom-0 left-0 h-[3px] w-full origin-left bg-green-500 transition-transform duration-200 ${
                     isActive
@@ -142,7 +138,6 @@ export default function Header() {
               }`}
             >
               {item.label}
-
               {isActive && (
                 <span className="absolute bottom-0 left-0 h-[2px] w-full bg-green-500" />
               )}
@@ -175,5 +170,17 @@ export default function Header() {
         </Link>
       </nav>
     </header>
+  );
+}
+
+export default function Header() {
+  return (
+    <Suspense
+      fallback={
+        <header className="min-h-[112px] w-full border-b border-[#34483A] bg-[#090B09]" />
+      }
+    >
+      <HeaderContent />
+    </Suspense>
   );
 }

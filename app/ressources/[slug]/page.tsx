@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { supabase } from "@/lib/supabase";
@@ -21,13 +21,15 @@ type DigitalItem = {
   status: string;
 };
 
-export default function ResourceDetailPage() {
+function ResourceDetailContent() {
   const params = useParams<{ slug: string }>();
 
   const [item, setItem] = useState<DigitalItem | null>(null);
   const [loading, setLoading] = useState(true);
   const [downloading, setDownloading] = useState(false);
+  const [buying, setBuying] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [hasPurchased, setHasPurchased] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -48,15 +50,107 @@ export default function ResourceDetailPage() {
       }
 
       if (data) {
-        setItem(data as DigitalItem);
+        const currentItem = data as DigitalItem;
+        setItem(currentItem);
+
+        const {
+          data: { user },
+        } = await supabase.auth.getUser();
+
+        if (user) {
+          const { data: admin, error: adminError } = await supabase
+            .from("admin_users")
+            .select("user_id")
+            .eq("user_id", user.id)
+            .maybeSingle();
+
+          if (!adminError) {
+            setIsAdmin(Boolean(admin));
+          }
+
+          if (currentItem.access_level === "paid") {
+            const { data: purchase, error: purchaseError } =
+              await supabase
+                .from("digital_purchases")
+                .select("id")
+                .eq("user_id", user.id)
+                .eq("item_id", currentItem.id)
+                .eq("status", "paid")
+                .maybeSingle();
+
+            if (!purchaseError) {
+              setHasPurchased(Boolean(purchase));
+            }
+          }
+        }
       }
 
       setLoading(false);
     }
 
-    if (params.slug) loadItem();
+    if (params.slug) {
+      loadItem();
+    }
   }, [params.slug]);
 
+  // 1. Acheter un produit avec Stripe
+  async function buyProduct() {
+    if (!item || buying) return;
+
+    setError("");
+    setBuying(true);
+
+    try {
+      const {
+        data: { session },
+        error: sessionError,
+      } = await supabase.auth.getSession();
+
+      if (sessionError) {
+        throw new Error(sessionError.message);
+      }
+
+      if (!session) {
+        window.location.href = "/communaute/connexion";
+        return;
+      }
+
+      const response = await fetch("/api/checkout", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${session.access_token}`,
+        },
+        body: JSON.stringify({
+          itemId: item.id,
+        }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          result.error || "Impossible de lancer le paiement."
+        );
+      }
+
+      if (!result.url) {
+        throw new Error("Lien de paiement Stripe introuvable.");
+      }
+
+      window.location.href = result.url;
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Une erreur est survenue pendant le paiement."
+      );
+
+      setBuying(false);
+    }
+  }
+
+  // 2. Télécharger le fichier via la route sécurisée
   async function downloadFile() {
     if (!item?.file_path || downloading) return;
 
@@ -64,63 +158,64 @@ export default function ResourceDetailPage() {
     setDownloading(true);
 
     try {
+      // Récupérer la session utilisateur
       const {
-        data: { user },
-        error: authError,
-      } = await supabase.auth.getUser();
+        data: { session },
+        error: sessionError,
+      } = await supabase.auth.getSession();
 
-      if (authError) {
-        throw new Error(authError.message);
+      if (sessionError) {
+        throw new Error(sessionError.message);
       }
 
-      if (!user) {
+      // Vérifier la connexion
+      if (!session) {
         window.location.href = "/communaute/connexion";
         return;
       }
 
-      const { data: admin, error: adminError } = await supabase
-        .from("admin_users")
-        .select("user_id")
-        .eq("user_id", user.id)
-        .maybeSingle();
+      // Appeler la route sécurisée du serveur
+      const response = await fetch(
+        `/api/digital-download?id=${encodeURIComponent(item.id)}`,
+        {
+          method: "GET",
+          headers: {
+            Authorization: `Bearer ${session.access_token}`,
+          },
+        }
+      );
 
-      if (adminError) {
-        throw new Error(adminError.message);
-      }
+      const result = await response.json();
 
-      const userIsAdmin = Boolean(admin);
-      setIsAdmin(userIsAdmin);
-
-      if (item.access_level === "paid" && !userIsAdmin) {
+      // Vérifier la réponse du serveur
+      if (!response.ok) {
         throw new Error(
-          "Ce produit est payant. Le téléchargement sera disponible après validation de ton paiement."
+          result.error ||
+            "Impossible de télécharger cette ressource."
         );
       }
 
-      const { data, error: storageError } = await supabase.storage
-        .from("yrobot-digital")
-        .createSignedUrl(item.file_path, 60, {
-          download: true,
-        });
-
-      if (storageError || !data?.signedUrl) {
+      if (!result.url) {
         throw new Error(
-          storageError?.message || "Impossible de générer le lien."
+          "Le lien de téléchargement est introuvable."
         );
       }
 
-      window.location.href = data.signedUrl;
+      // Rediriger vers le lien temporaire sécurisé
+      window.location.href = result.url;
+
     } catch (err) {
       setError(
         err instanceof Error
           ? err.message
-          : "Une erreur est survenue."
+          : "Une erreur est survenue pendant le téléchargement."
       );
     } finally {
       setDownloading(false);
     }
   }
 
+  // 3. Chargement
   if (loading) {
     return (
       <main className="flex min-h-screen items-center justify-center">
@@ -129,13 +224,16 @@ export default function ResourceDetailPage() {
     );
   }
 
+  // 4. Erreur de chargement
   if (error && !item) {
     return (
       <main className="min-h-screen bg-white px-6 py-24 text-center">
         <h1 className="text-3xl font-bold">
           Impossible de charger le contenu
         </h1>
+
         <p className="mt-4 text-gray-600">{error}</p>
+
         <Link
           href="/ressources"
           className="mt-8 inline-block text-green-700"
@@ -146,13 +244,18 @@ export default function ResourceDetailPage() {
     );
   }
 
+  // 5. Contenu introuvable
   if (!item) {
     return (
       <main className="min-h-screen bg-white px-6 py-24 text-center">
-        <h1 className="text-3xl font-bold">Contenu introuvable</h1>
+        <h1 className="text-3xl font-bold">
+          Contenu introuvable
+        </h1>
+
         <p className="mt-4 text-gray-600">
           Ce contenu n'existe pas ou n'est plus publié.
         </p>
+
         <Link
           href="/ressources"
           className="mt-8 inline-block text-green-700"
@@ -164,10 +267,13 @@ export default function ResourceDetailPage() {
   }
 
   const isPaid = item.access_level === "paid";
+  const canDownload = !isPaid || isAdmin || hasPurchased;
 
+  // 6. Affichage de la ressource
   return (
     <main className="min-h-screen bg-[#F4F7F3] px-6 py-16 text-[#101812] md:px-16">
       <div className="mx-auto max-w-4xl">
+
         <Link
           href="/ressources"
           className="font-semibold text-green-700 hover:underline"
@@ -176,6 +282,7 @@ export default function ResourceDetailPage() {
         </Link>
 
         <article className="mt-8 border border-gray-200 bg-white p-8 shadow-sm md:p-12">
+
           <p className="text-sm font-bold tracking-widest text-green-700">
             BIBLIOTHÈQUE TECHNIQUE YROBOT
           </p>
@@ -209,7 +316,9 @@ export default function ResourceDetailPage() {
 
           {item.video_url && (
             <div className="mt-10 border-t border-gray-200 pt-8">
-              <h2 className="text-xl font-bold">Vidéo associée</h2>
+              <h2 className="text-xl font-bold">
+                Vidéo associée
+              </h2>
 
               <a
                 href={item.video_url}
@@ -223,7 +332,10 @@ export default function ResourceDetailPage() {
           )}
 
           <div className="mt-10 border-t border-gray-200 pt-8">
-            <h2 className="text-xl font-bold">Fichier associé</h2>
+
+            <h2 className="text-xl font-bold">
+              Fichier associé
+            </h2>
 
             <p className="mt-3 text-gray-600">
               {isPaid
@@ -231,27 +343,65 @@ export default function ResourceDetailPage() {
                 : "Ressource technique gratuite — téléchargement réservé aux membres connectés."}
             </p>
 
-            <button
-              type="button"
-              onClick={downloadFile}
-              disabled={!item.file_path || downloading}
-              className="mt-5 bg-green-700 px-7 py-4 font-semibold text-white hover:bg-green-800 disabled:opacity-50"
-            >
-              {downloading
-                ? "Préparation du fichier..."
-                : isPaid
-                  ? "Accéder au produit"
-                  : "Télécharger le fichier"}
-            </button>
+            {/* Bouton d'achat */}
+            {isPaid && !canDownload && (
+              <button
+                type="button"
+                onClick={buyProduct}
+                disabled={buying}
+                className="mt-5 bg-amber-600 px-7 py-4 font-semibold text-white hover:bg-amber-700 disabled:opacity-50"
+              >
+                {buying
+                  ? "Redirection vers Stripe..."
+                  : `Acheter — ${item.price ?? 0} ${item.currency}`}
+              </button>
+            )}
 
+            {/* Bouton de téléchargement */}
+            {canDownload && (
+              <button
+                type="button"
+                onClick={downloadFile}
+                disabled={!item.file_path || downloading}
+                className="mt-5 bg-green-700 px-7 py-4 font-semibold text-white hover:bg-green-800 disabled:opacity-50"
+              >
+                {downloading
+                  ? "Préparation du fichier..."
+                  : "Télécharger le fichier"}
+              </button>
+            )}
+
+            {/* Confirmation d'achat */}
+            {isPaid && hasPurchased && (
+              <p className="mt-4 text-sm font-semibold text-green-700">
+                Achat confirmé : tu as accès à ce produit.
+              </p>
+            )}
+
+            {/* Message d'erreur */}
             {error && (
               <p className="mt-4 border border-red-200 bg-red-50 p-3 text-red-700">
                 {error}
               </p>
             )}
+
           </div>
         </article>
       </div>
     </main>
+  );
+}
+
+export default function ResourceDetailPage() {
+  return (
+    <Suspense
+      fallback={
+        <main className="flex min-h-screen items-center justify-center">
+          Chargement du contenu...
+        </main>
+      }
+    >
+      <ResourceDetailContent />
+    </Suspense>
   );
 }
